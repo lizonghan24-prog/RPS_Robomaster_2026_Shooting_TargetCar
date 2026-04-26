@@ -1,0 +1,111 @@
+<view class="container">
+  <view class="header-card">
+    <view class="title">RPS 靶车调试终端</view>
+    <view class="ble-row">
+      <view class="status-indicator">
+        <view class="dot {{uiStatus == '正常运行' ? 'green' : (uiStatus == '未连接' ? 'red' : 'orange')}}"></view>
+        <text>{{isDiscovering && !connected ? '搜索中...' : uiStatus}}</text>
+      </view>
+      <button class="connect-btn" bindtap="toggleDiscovery">
+        {{connected ? '断开' : (isDiscovering ? '停止搜索' : '搜索设备')}}
+      </button>
+    </view>
+  </view>
+
+  <view class="card device-list-card" wx:if="{{!connected && devices.length > 0}}">
+    <view class="card-title">附近的设备 (点击连接)</view>
+    <scroll-view scroll-y="true" class="device-scroll">
+      <view class="device-item" wx:for="{{devices}}" wx:key="deviceId" bindtap="onDeviceSelect" data-id="{{item.deviceId}}">
+        <view class="device-name">{{item.name || item.localName || '未知设备'}}</view>
+        <view class="device-mac">MAC: {{item.deviceId}}</view>
+      </view>
+    </scroll-view>
+  </view>
+
+  <view class="card section">
+    <view class="card-title">靶车状态监测</view>
+    <view class="status-grid">
+      <view class="status-item">
+        <text class="status-label">状态模式：</text>
+        <text class="status-value {{uiStatus == '正常运行' ? 'text-green' : (uiStatus == '未连接' ? 'text-gray' : 'text-orange')}}">
+          {{uiStatus}}
+        </text>
+      </view>
+    </view>
+  </view>
+
+  <view class="card section">
+    <view class="card-title">运行模式</view>
+    <radio-group class="mode-group" bindchange="onModeChange">
+      <label class="mode-item {{mode == 0 ? 'active' : ''}}">
+        <radio value="0" checked="{{mode==0}}" hidden="true"/> 暂停
+      </label>
+      <label class="mode-item {{mode == 1 ? 'active' : ''}}">
+        <radio value="1" checked="{{mode==1}}" hidden="true"/> 匀速
+      </label>
+      <label class="mode-item {{mode == 2 ? 'active' : ''}}">
+        <radio value="2" checked="{{mode==2}}" hidden="true"/> 变速
+      </label>
+    </radio-group>
+  </view>
+
+  <view class="card slider-card" wx:if="{{mode == 1}}">
+    <view class="slider-group">
+      <text class="label">平移速度：{{constMoveStr}} m/s</text>
+      <slider class="full-slider" min="0" max="200" step="1" value="{{constMove}}" block-size="28" activeColor="#007AFF" bindchange="onConstMoveChange" />
+    </view>
+
+    <view class="slider-group" style="margin-bottom: 5px;">
+      <view class="control-header">
+        <text class="label" style="padding-left: 0;">旋转角速度：{{constRotStr}} rad/s</text>
+        <view class="dir-toggle" bindtap="toggleRotDir">
+          <text class="{{rotDir == 1 ? 'active' : ''}}">顺时针</text>
+          <text class="{{rotDir == -1 ? 'active' : ''}}">逆时针</text>
+        </view>
+      </view>
+      <slider class="full-slider" min="0.5" max="10" step="0.1" value="{{constRot}}" block-size="28" activeColor="#34C759" bindchange="onConstRotChange" show-value="true" />
+    </view>
+  </view>
+
+  <view class="card slider-card" wx:if="{{mode == 2}}">
+    <view class="slider-group">
+      <text class="label">平移速度：{{varMoveStr}} m/s</text>
+      <slider class="full-slider" min="0" max="200" step="1" value="{{varMove}}" block-size="28" activeColor="#007AFF" bindchange="onVarMoveChange" />
+    </view>
+
+    <view class="linkage-box">
+      <view class="slider-group">
+        <text class="label" style="padding-left: 0;">周期 (T): {{varPeriodStr}} s</text>
+        <slider class="full-slider" min="1" max="100" step="1" value="{{varPeriod}}" block-size="28" activeColor="#5AC8FA" bindchanging="onVarPeriodChanging" bindchange="onVarPeriodChange" />
+      </view>
+      <view class="slider-group" style="margin-bottom: 5px;">
+        <text class="label" style="padding-left: 0;">频率 (f): {{varFreqStr}} Hz</text>
+        <slider class="full-slider" min="1" max="100" step="1" value="{{varFreq}}" block-size="28" activeColor="#AF52DE" bindchanging="onVarFreqChanging" bindchange="onVarFreqChange" />
+      </view>
+    </view>
+
+    <view class="control-header" style="margin-bottom: 15px; border-top: 1px dashed #E5E5EA; padding-top: 15px;">
+      <text class="label" style="margin-bottom: 0; padding-left: 0;">变速全局方向</text>
+      <view class="dir-toggle" bindtap="toggleVarRotDir">
+        <text class="{{varRotDir == 1 ? 'active' : ''}}">顺时针</text>
+        <text class="{{varRotDir == -1 ? 'active' : ''}}">逆时针</text>
+      </view>
+    </view>
+
+    <view class="slider-group">
+      <text class="label">旋转下限：{{varRotMinStr}} rad/s</text>
+      <slider class="full-slider" min="0.5" max="10" step="0.1" value="{{varRotMin}}" block-size="28" activeColor="#FF9500" bindchange="onVarRotMinChange" show-value="true" />
+    </view>
+    <view class="slider-group" style="margin-bottom: 5px;">
+      <text class="label">旋转上限：{{varRotMaxStr}} rad/s</text>
+      <slider class="full-slider" min="0.5" max="10" step="0.1" value="{{varRotMax}}" block-size="28" activeColor="#FF3B30" bindchange="onVarRotMaxChange" show-value="true" />
+    </view>
+  </view>
+
+  <button class="calibrate-btn" bindtap="sendCalibrate">触发原点校准 (Homing)</button>
+  <view style="height: 100px;"></view>
+</view>
+
+<view class="fab-container" bindtap="emergencyStop">
+  <view class="fab-btn">紧急停机</view>
+</view>
